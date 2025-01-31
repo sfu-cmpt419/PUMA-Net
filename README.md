@@ -28,8 +28,13 @@ Record a short video (1:40 - 2 minutes maximum) or gif or a simple screen record
 
 4. [Guidance](#guide)
 
+5. [Dataset Information](#dataset)
+
+6. [Citations](#citation)
+
 
 <a name="demo"></a>
+
 ## 1. Example demo
 
 A minimal example to showcase your work
@@ -82,6 +87,7 @@ Data can be found at ...
 Output will be saved in ...
 
 <a name="guide"></a>
+
 ## 4. Guidance
 
 - Use [git](https://git-scm.com/book/en/v2)
@@ -94,3 +100,16 @@ Output will be saved in ...
 - Use [VSCode](https://code.visualstudio.com/) or a similarly powerful IDE
 - Use [Copilot for free](https://dev.to/twizelissa/how-to-enable-github-copilot-for-free-as-student-4kal)
 - Sign up for [GitHub Education](https://education.github.com/) 
+
+
+<a name="dataset"></a>
+
+## 5. Dataset
+For more information, see the following article about the dataset.
+- ( https://www.medrxiv.org/content/10.1101/2024.10.07.24315039v1 )
+
+<a name="citation"></a>
+
+## 6. Citation
+
+[1]M. Schuiveling, “Melanoma Histopathology Dataset with Tissue and Nuclei Annotations”. Zenodo, Oct. 01, 2024. doi: 10.5281/zenodo.14213079.
