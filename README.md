@@ -6,7 +6,7 @@ Add a 1-2 line summary of your project here.
 
 ## Important Links
 
-| [Timesheet](https://1sfu-my.sharepoint.com/:x:/g/personal/hamarneh_sfu_ca/EQkU-4HHA05MnApU__ncnDwBfN_nO3Sfw58J7KZyEdncFg?e=EKbKog) | [Slack channel](https://app.slack.com/client/T0866LNE29J/C08667EUF70) | [Project report](https://docs.google.com/document/d/1I3crICxx19hFwubBV33aoUoXTDFm8nOgP_7n9CQALwI/edit?usp=sharing) |
+| [Timesheet](https://1sfu-my.sharepoint.com/:x:/g/personal/hamarneh_sfu_ca/EQkU-4HHA05MnApU__ncnDwBfN_nO3Sfw58J7KZyEdncFg?e=EKbKog) | [Slack channel](https://app.slack.com/client/T0866LNE29J/C08667EUF70) | [Project report](https://www.overleaf.com/project/676b8242fda2f6808e69c0ae) |
 |-----------|---------------|-------------------------|
 
 
