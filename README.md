@@ -107,6 +107,7 @@ Output will be saved in ...
 ## 5. Dataset
 For more information, see the following article about the dataset.
 - ( https://www.medrxiv.org/content/10.1101/2024.10.07.24315039v1 )
+- ( https://zenodo.org/records/14869398 )
 
 <a name="citation"></a>
 
