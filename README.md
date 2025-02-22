@@ -2,7 +2,7 @@
 This repository is a template for your CMPT 419 course project.
 Replace the title with your project title, and **add a snappy acronym that people remember (mnemonic)**.
 
-Add a 1-2 line summary of your project here.
+Advanced melanoma treatment depends on immune checkpoint inhibitors, but many patients do not respond, partly due to subjective Tumor-infiltrating lymphocytes (TIL) scoring. An accurate deep learning model for nuclei and tissue segmentation can improve biomarker analysis and therapy prediction.
 
 ## Important Links
 
