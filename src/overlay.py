@@ -4,8 +4,8 @@ import rasterio
 import matplotlib.pyplot as plt
 from shapely.geometry import shape
 
-tif_path = "01_training_dataset_tif_ROIs/training_set_metastatic_roi_001.tif" 
-geojson_path = "01_training_dataset_geojson_nuclei/training_set_metastatic_roi_001_nuclei.geojson" 
+tif_path = "./data/01_training_dataset_tif_ROIs/training_set_metastatic_roi_001.tif" 
+geojson_path = "./data/01_training_dataset_geojson_nuclei/training_set_metastatic_roi_001_nuclei.geojson" 
 
 with rasterio.open(tif_path) as tif:
     tif_image = tif.read([1, 2, 3]) 

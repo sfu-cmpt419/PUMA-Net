@@ -155,6 +155,7 @@ cython_debug/
 # Ignoring all files in data and MONAI_data folder
 data/
 MONAI_data/
+Training_nuclei_png/
 
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
