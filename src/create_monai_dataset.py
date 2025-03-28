@@ -7,9 +7,9 @@ from shapely.geometry import shape
 from shutil import copyfile
 
 # Paths (change these as needed)
-TIF_DIR = "../data/01_training_dataset_tif_ROIs"
-GEOJSON_DIR = "../data/01_training_dataset_geojson_nuclei"
-OUTPUT_DIR = "../MONAI_data"
+TIF_DIR = "src/data/01_training_dataset_tif_ROIs"
+GEOJSON_DIR = "src/data/01_training_dataset_geojson_nuclei"
+OUTPUT_DIR = "src/MONAI_data"
 
 # Output subfolders
 IMAGES_OUT = os.path.join(OUTPUT_DIR, "images")
