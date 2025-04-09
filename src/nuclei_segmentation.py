@@ -256,7 +256,8 @@ def main():
         out_path = os.path.join(output_dir, f.replace(".npy", ".png"))
         Image.fromarray(arr).save(out_path)
             
-    image_dir = "datasets/nuclei_dataset/train"
+    
+    image_dir = os.path.join(BASE_DIR, "datasets", "nuclei_dataset", "train")
         
     # Register for the dataset
     for fname in os.listdir(image_dir):
@@ -306,7 +307,7 @@ def main():
     cfg.DATALOADER.NUM_WORKERS = 2
     cfg.SOLVER.IMS_PER_BATCH = 2
     cfg.SOLVER.BASE_LR = 0.00025
-    cfg.SOLVER.MAX_ITER = 500
+    cfg.SOLVER.MAX_ITER = 3000
     cfg.SOLVER.STEPS = []  # no learning rate decay
 
     # Model setup
@@ -324,7 +325,7 @@ def main():
     # Save each 200 iteration
     cfg.SOLVER.CHECKPOINT_PERIOD = 200
 
-    cfg.TEST.EVAL_PERIOD = 100
+    cfg.TEST.EVAL_PERIOD = 300
 
     # Create trainer
     trainer = TrainerWithBitmasks(cfg)
@@ -340,8 +341,8 @@ def main():
         print(f" Found checkpoint at {checkpoint_path}, loading for evaluation...")
         checkpointer.load(checkpoint_path)
 
-    else:
-        print(" No checkpoint found, starting training...")
+    # else:
+    #     print(" No checkpoint found, starting training...")
         
         # Hook to save best checkpoint
         trainer.register_hooks([
