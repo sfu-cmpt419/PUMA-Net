@@ -53,24 +53,22 @@ Explain briefly what files are found where
 ```bash
 repository
 ├── src                          ## source code of the package itself
-├── scripts                      ## scripts, if needed
-├── docs                         ## If needed, documentation   
+├── MONAI_data/
+  └── images/         # Original TIF images
+  └── nuclei_labels/  # Nuclei masks
+  └── tissue_labels/  # Tissue masks   
 ├── README.md                    ## You are here
-├── requirements.yml             ## If you use conda
+├── requirements.yml             ## Python libraries
 ```
 
 <a name="installation"></a>
 
 ## 2. Installation
 
-Provide sufficient instructions to reproduce and install your project. 
-Provide _exact_ versions, test on CSIL or reference workstations.
-
+The code requires Python 3.8+ and pip is necessary to install all required packages using the requirements.yml file
 ```bash
-git clone $THISREPO
-cd $THISREPO
-conda env create -f requirements.yml
-conda activate amazing
+python3 -m pip --version
+pip install -r requirements.yml
 ```
 
 <a name="repro"></a>
