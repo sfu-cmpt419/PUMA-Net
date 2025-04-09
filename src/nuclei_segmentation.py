@@ -22,9 +22,9 @@ from detectron2.structures import BoxMode
 from detectron2.utils.visualizer import Visualizer
 from detectron2.checkpoint import DetectionCheckpointer
 from detectron2.engine import HookBase
+from detectron2.engine import DefaultTrainer, hooks as hooks_module
 
 from pycocotools.coco import COCO
-from pycocotools import mask as mask_utils
 
 # Register train
 class TrainerWithBitmasks(DefaultTrainer):
@@ -51,8 +51,37 @@ class TrainerWithBitmasks(DefaultTrainer):
     def build_evaluator(cls, cfg, dataset_name, output_folder=None):
         if output_folder is None:
             output_folder = os.path.join(cfg.OUTPUT_DIR, "inference")
-        return COCOEvaluator(dataset_name, cfg, False, output_folder)
-    
+        return COCOEvaluator(
+            dataset_name=dataset_name,
+            tasks=("segm",),
+            distributed=False,
+            output_dir=output_folder
+        )
+
+    def build_hooks(self):
+        hooks = super().build_hooks()
+
+        # Remove all EvalHooks (just in case there are multiple)
+        hooks = [h for h in hooks if not isinstance(h, hooks_module.EvalHook)]
+
+        # Add custom hooks
+        hooks.append(
+            BestCheckpointer(
+                eval_period=self.cfg.TEST.EVAL_PERIOD,
+                checkpointer=DetectionCheckpointer(self.model, self.cfg.OUTPUT_DIR),
+                cfg=self.cfg,
+                metric_name="AP"
+            )
+        )
+        hooks.append(
+            ValidationLossHook(
+                eval_period=self.cfg.TEST.EVAL_PERIOD,
+                patience=3,
+                lr_decay=0.5
+            )
+        )
+
+        return hooks
 class BestCheckpointer(HookBase):
     def __init__(self, eval_period, checkpointer, cfg, metric_name="AP"):
         self._eval_period = eval_period
@@ -71,7 +100,7 @@ class BestCheckpointer(HookBase):
             score = results["segm"].get(self._metric_name, 0.0)
             if score > self._best_metric:
                 self._best_metric = score
-                self._checkpointer.save("best_model")
+                self._checkpointer.save("model_best")
                 print(f"\n New best {self._metric_name}: {score:.4f} saved!")
                 
 class ValidationLossHook(HookBase):
@@ -90,7 +119,8 @@ class ValidationLossHook(HookBase):
             return
 
         latest_metrics = self.trainer.storage.latest()
-        curr_metric = latest_metrics.get("bbox/AP", None)  # or "segm/AP"
+        val = latest_metrics.get("bbox/AP", None)
+        curr_metric = val[0] if isinstance(val, tuple) else val
 
         if curr_metric is None:
             return
@@ -107,8 +137,9 @@ class ValidationLossHook(HookBase):
                     old_lr = param_group["lr"]
                     new_lr = max(old_lr * self._lr_decay, self._min_lr)
                     param_group["lr"] = new_lr
-                    print(f"\n🔁 Reducing LR from {old_lr:.2e} to {new_lr:.2e} due to no improvement.")
+                    print(f"\n Reducing LR from {old_lr:.2e} to {new_lr:.2e} due to no improvement.")
                 self._counter = 0  # reset
+                
     
 def load_coco_json_with_bitmasks(json_file, image_root, dataset_name):
     coco_api = COCO(json_file)
@@ -143,120 +174,11 @@ def load_coco_json_with_bitmasks(json_file, image_root, dataset_name):
 def main():
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     
-    npy_dir = os.path.join(BASE_DIR, "output_npy")
     image_dir = os.path.join(BASE_DIR, "datasets", "train")
     output_base = os.path.join(BASE_DIR, "datasets", "annotations")
     os.makedirs(output_base, exist_ok=True)
 
-    categories = [
-        {"id": 0, "name": "tumor"},
-        {"id": 1, "name": "tils"},
-        {"id": 2, "name": "other"},
-    ]
 
-    # 1. Load and split image files
-    all_image_files = sorted([f for f in os.listdir(os.path.join(npy_dir, "images")) if f.endswith(".npy")])
-
-    train_files, valtest_files = train_test_split(all_image_files, test_size=0.3, random_state=42)
-    val_files, test_files = train_test_split(valtest_files, test_size=0.5, random_state=42)
-
-    splits = {
-        "train": train_files,
-        "val": val_files,
-        "test": test_files
-    }
-
-    # 2. Generate COCO annotations per split
-    for split_name, file_list in splits.items():
-        images = []
-        annotations = []
-        ann_id = 1
-
-        for i, fname in enumerate(tqdm(file_list, desc=f"Processing {split_name}")):
-            base = os.path.splitext(fname)[0]
-            img_path = os.path.join(npy_dir, "images", fname)
-            mask_path = os.path.join(npy_dir, "nuclei_masks", fname)
-            class_map_path = os.path.join(npy_dir, "nuclei_class_maps", fname)
-
-            image = np.load(img_path)
-            instance_mask = np.load(mask_path)
-            class_map = np.load(class_map_path)
-
-            height, width = instance_mask.shape
-            images.append({
-                "id": i,
-                "file_name": f"{base}.png",
-                "width": width,
-                "height": height
-            })
-
-            for inst_id in np.unique(instance_mask):
-                if inst_id == 0:
-                    continue
-
-                binary_mask = (instance_mask == inst_id).astype(np.uint8)
-                class_id = int(np.bincount(class_map[binary_mask == 1]).argmax())
-
-                encoded_mask = mask_utils.encode(np.asfortranarray(binary_mask))
-                encoded_mask["counts"] = encoded_mask["counts"].decode("utf-8")
-                area = mask_utils.area(encoded_mask).item()
-                bbox = mask_utils.toBbox(encoded_mask).tolist()
-
-                annotations.append({
-                    "id": ann_id,
-                    "image_id": i,
-                    "category_id": class_id,
-                    "segmentation": encoded_mask,
-                    "area": area,
-                    "bbox": bbox,
-                    "iscrowd": 0
-                })
-                ann_id += 1
-
-        coco_dict = {
-            "images": images,
-            "annotations": annotations,
-            "categories": categories
-        }
-
-        output_json_path = os.path.join(output_base, f"instances_{split_name}.json")
-        with open(output_json_path, "w") as f:
-            json.dump(coco_dict, f)
-        print(f"Saved {split_name} annotations to {output_json_path}")
-    
-    npy_dir = os.path.join(BASE_DIR, "output_npy", "images")
-    output_dir = os.path.join(BASE_DIR, "datasets", "nuclei_dataset", "train")
-
-    os.makedirs(output_dir, exist_ok=True)
-
-    for f in tqdm(os.listdir(npy_dir), desc="Converting .npy to .png"):
-        if not f.endswith(".npy"):
-            continue
-
-        arr = np.load(os.path.join(npy_dir, f))
-
-        # Handle [C, H, W] format
-        if arr.ndim == 3 and arr.shape[0] <= 4:  # assume [C, H, W]
-            arr = arr.transpose(1, 2, 0)
-
-        # Normalize if float image
-        if arr.dtype == np.float32 or arr.max() <= 1.0:
-            arr = (arr * 255).clip(0, 255)
-
-        arr = arr.astype(np.uint8)
-
-        # Handle grayscale
-        if arr.ndim == 2:
-            arr = np.stack([arr] * 3, axis=-1)  # [H, W] -> [H, W, 3]
-
-        # Drop extra channels
-        if arr.shape[2] > 3:
-            arr = arr[:, :, :3]
-
-        out_path = os.path.join(output_dir, f.replace(".npy", ".png"))
-        Image.fromarray(arr).save(out_path)
-            
-    
     image_dir = os.path.join(BASE_DIR, "datasets", "nuclei_dataset", "train")
         
     # Register for the dataset
@@ -307,8 +229,12 @@ def main():
     cfg.DATALOADER.NUM_WORKERS = 2
     cfg.SOLVER.IMS_PER_BATCH = 2
     cfg.SOLVER.BASE_LR = 0.00025
-    cfg.SOLVER.MAX_ITER = 3000
+    cfg.SOLVER.MAX_ITER = 100
     cfg.SOLVER.STEPS = []  # no learning rate decay
+    
+    # Edit size of the pic
+    cfg.INPUT.MIN_SIZE_TRAIN = (256,)
+    cfg.INPUT.MAX_SIZE_TRAIN = 512
 
     # Model setup
     cfg.MODEL.ROI_HEADS.BATCH_SIZE_PER_IMAGE = 128
@@ -325,13 +251,13 @@ def main():
     # Save each 200 iteration
     cfg.SOLVER.CHECKPOINT_PERIOD = 200
 
-    cfg.TEST.EVAL_PERIOD = 300
+    cfg.TEST.EVAL_PERIOD = 50
 
     # Create trainer
     trainer = TrainerWithBitmasks(cfg)
 
     # Setup checkpoint path
-    checkpoint_path = os.path.join(cfg.OUTPUT_DIR, "model_final.pth")  # or "model_best.pth" if you name it differently
+    checkpoint_path = os.path.join(cfg.OUTPUT_DIR, "model_best.pth")  
 
     # Create checkpointer
     checkpointer = DetectionCheckpointer(trainer.model, cfg.OUTPUT_DIR)
@@ -341,28 +267,8 @@ def main():
         print(f" Found checkpoint at {checkpoint_path}, loading for evaluation...")
         checkpointer.load(checkpoint_path)
 
-    # else:
-    #     print(" No checkpoint found, starting training...")
-        
-        # Hook to save best checkpoint
-        trainer.register_hooks([
-            BestCheckpointer(
-                eval_period=cfg.TEST.EVAL_PERIOD,
-                checkpointer=checkpointer,
-                cfg=cfg,
-                metric_name="AP"
-            )
-        ])
-        
-        trainer.register_hooks([
-            BestCheckpointer(
-                eval_period=cfg.TEST.EVAL_PERIOD,
-                checkpointer=checkpointer,
-                cfg=cfg,
-                metric_name="AP"
-            ),
-            ValidationLossHook(eval_period=cfg.TEST.EVAL_PERIOD, patience=3, lr_decay=0.5)
-        ])
+    else:
+        print(" No checkpoint found, starting training...")
 
         trainer.resume_or_load(resume=False)
         trainer.train()

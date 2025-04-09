@@ -1,16 +1,20 @@
 import os
-import numpy as np
 import json
+import numpy as np
 import cv2
 from PIL import Image
 from shapely.geometry import shape, Polygon, MultiPolygon
 from tqdm import tqdm
+from pycocotools import mask as mask_utils
+from sklearn.model_selection import train_test_split
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # === CONFIG ===
-TIF_DIR = "src/data/01_training_dataset_tif_ROIs"
-NUCLEI_GEOJSON_DIR = "src/data/01_training_dataset_geojson_nuclei"
-TISSUE_GEOJSON_DIR = "src/data/01_training_dataset_geojson_tissue"
-OUTPUT_DIR = "src/output_npy"
+TIF_DIR = os.path.join(BASE_DIR, "data/01_training_dataset_tif_ROIs")
+NUCLEI_GEOJSON_DIR = os.path.join(BASE_DIR, "data/01_training_dataset_geojson_nuclei")
+TISSUE_GEOJSON_DIR = os.path.join(BASE_DIR, "data/01_training_dataset_geojson_tissue")
+OUTPUT_DIR = os.path.join(BASE_DIR, "output_npy")
 
 OUTPUT_FOLDERS = ["images", "nuclei_masks", "nuclei_class_maps", "offset_maps", "tissue_masks"]
 for folder in OUTPUT_FOLDERS:
@@ -120,6 +124,7 @@ def create_tissue_mask(filepath, image_shape):
     return tissue_mask
 # === MAIN PROCESSING LOOP ===
 def main():
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
     for filename in tqdm(os.listdir(TIF_DIR)):
         if not filename.endswith(".tif"):
             continue
@@ -157,6 +162,120 @@ def main():
         np.save(os.path.join(OUTPUT_DIR, "nuclei_class_maps", f"{base}.npy"), nuclei_class_map)
         np.save(os.path.join(OUTPUT_DIR, "offset_maps", f"{base}.npy"), offset_map)
         np.save(os.path.join(OUTPUT_DIR, "tissue_masks", f"{base}.npy"), tissue_mask)
+        
+    
+    npy_dir = os.path.join(BASE_DIR, "output_npy")
+    image_dir = os.path.join(BASE_DIR, "datasets", "train")
+    output_base = os.path.join(BASE_DIR, "datasets", "annotations")
+    os.makedirs(output_base, exist_ok=True)
+
+    categories = [
+        {"id": 0, "name": "tumor"},
+        {"id": 1, "name": "tils"},
+        {"id": 2, "name": "other"},
+    ]
+
+    # 1. Load and split image files
+    all_image_files = sorted([f for f in os.listdir(os.path.join(npy_dir, "images")) if f.endswith(".npy")])
+
+    train_files, valtest_files = train_test_split(all_image_files, test_size=0.3, random_state=42)
+    val_files, test_files = train_test_split(valtest_files, test_size=0.5, random_state=42)
+
+    splits = {
+        "train": train_files,
+        "val": val_files,
+        "test": test_files
+    }
+
+    # 2. Generate COCO annotations per split
+    for split_name, file_list in splits.items():
+        images = []
+        annotations = []
+        ann_id = 1
+
+        for i, fname in enumerate(tqdm(file_list, desc=f"Processing {split_name}")):
+            base = os.path.splitext(fname)[0]
+            img_path = os.path.join(npy_dir, "images", fname)
+            mask_path = os.path.join(npy_dir, "nuclei_masks", fname)
+            class_map_path = os.path.join(npy_dir, "nuclei_class_maps", fname)
+
+            image = np.load(img_path)
+            instance_mask = np.load(mask_path)
+            class_map = np.load(class_map_path)
+
+            height, width = instance_mask.shape
+            images.append({
+                "id": i,
+                "file_name": f"{base}.png",
+                "width": width,
+                "height": height
+            })
+
+            for inst_id in np.unique(instance_mask):
+                if inst_id == 0:
+                    continue
+
+                binary_mask = (instance_mask == inst_id).astype(np.uint8)
+                class_id = int(np.bincount(class_map[binary_mask == 1]).argmax())
+
+                encoded_mask = mask_utils.encode(np.asfortranarray(binary_mask))
+                encoded_mask["counts"] = encoded_mask["counts"].decode("utf-8")
+                area = mask_utils.area(encoded_mask).item()
+                bbox = mask_utils.toBbox(encoded_mask).tolist()
+
+                annotations.append({
+                    "id": ann_id,
+                    "image_id": i,
+                    "category_id": class_id,
+                    "segmentation": encoded_mask,
+                    "area": area,
+                    "bbox": bbox,
+                    "iscrowd": 0
+                })
+                ann_id += 1
+
+        coco_dict = {
+            "images": images,
+            "annotations": annotations,
+            "categories": categories
+        }
+
+        output_json_path = os.path.join(output_base, f"instances_{split_name}.json")
+        with open(output_json_path, "w") as f:
+            json.dump(coco_dict, f)
+        print(f"Saved {split_name} annotations to {output_json_path}")
+    
+    npy_dir = os.path.join(BASE_DIR, "output_npy", "images")
+    output_dir = os.path.join(BASE_DIR, "datasets", "nuclei_dataset", "train")
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    for f in tqdm(os.listdir(npy_dir), desc="Converting .npy to .png"):
+        if not f.endswith(".npy"):
+            continue
+
+        arr = np.load(os.path.join(npy_dir, f))
+
+        # Handle [C, H, W] format
+        if arr.ndim == 3 and arr.shape[0] <= 4:  # assume [C, H, W]
+            arr = arr.transpose(1, 2, 0)
+
+        # Normalize if float image
+        if arr.dtype == np.float32 or arr.max() <= 1.0:
+            arr = (arr * 255).clip(0, 255)
+
+        arr = arr.astype(np.uint8)
+
+        # Handle grayscale
+        if arr.ndim == 2:
+            arr = np.stack([arr] * 3, axis=-1)  # [H, W] -> [H, W, 3]
+
+        # Drop extra channels
+        if arr.shape[2] > 3:
+            arr = arr[:, :, :3]
+
+        out_path = os.path.join(output_dir, f.replace(".npy", ".png"))
+        Image.fromarray(arr).save(out_path)
 
 if __name__ == "__main__":
     main()
