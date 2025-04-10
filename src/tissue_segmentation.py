@@ -3,6 +3,7 @@ import random
 import numpy as np
 import torch
 import matplotlib.pyplot as plt
+import matplotlib.colors as mcolors
 
 from tqdm import tqdm
 from shapely.geometry import shape
@@ -68,9 +69,10 @@ class ConvertTo3Channel(MapTransform):
         return d
     
 def show_random_examples(dataset, n=3):
+
     random.seed(42)
     indices = random.sample(range(len(dataset)), n)
-    fig, axes = plt.subplots(n, 4, figsize=(16, 4 * n))
+    fig, axes = plt.subplots(n, 3, figsize=(12, 4 * n))  # changed 4 → 3
 
     for i, idx in enumerate(indices):
         sample = dataset[idx]
@@ -78,81 +80,77 @@ def show_random_examples(dataset, n=3):
         nuclei = sample["nuclei_mask"].numpy()
         tissue = sample["tissue_mask"].numpy()
 
-        # Fix channel mismatch: make sure it's 3-channel RGB
+        # Fix channel mismatch
         if image.shape[2] > 3:
-            image = image[:, :, :3]  # Trim to RGB
+            image = image[:, :, :3]
         elif image.shape[2] == 1:
-            image = np.repeat(image, 3, axis=2)  # Grayscale to RGB
+            image = np.repeat(image, 3, axis=2)
 
-        # Normalize
         image = image / image.max()
-
-        # Overlay
-        alpha = 0.7  # transparency level for the overlay
-
-        overlay = image.copy()
-        overlay[nuclei > 0] = (1 - alpha) * overlay[nuclei > 0] + alpha * np.array([1, 0, 0])   # red
-        overlay[tissue > 0] = (1 - alpha) * overlay[tissue > 0] + alpha * np.array([0, 1, 0])   # green
 
         # Plot
         axes[i, 0].imshow(image)
         axes[i, 0].set_title("Original Image")
 
         axes[i, 1].imshow(nuclei, cmap="gray")
-        axes[i, 1].set_title("Nuclei Mask")
+        axes[i, 1].set_title("Nuclei Instance Mask")
 
-        axes[i, 2].imshow(tissue, cmap="tab10")
-        axes[i, 2].set_title("Tissue Mask")
+        axes[i, 2].imshow(tissue, cmap="tab10", vmin=0, vmax=5)
+        axes[i, 2].set_title("Tissue Mask (0–5)")
 
-        axes[i, 3].imshow(overlay)
-        axes[i, 3].set_title("Overlay")
-
-        for j in range(4):
+        for j in range(3):
             axes[i, j].axis("off")
 
     plt.tight_layout()
     plt.show()
     
-def visualize_prediction(sample, model, device):
+def visualize_prediction(dataset, model, device):
+    idx = random.randint(0, len(dataset) - 1)
+    sample = dataset[idx]
+    print("Selected indices:", idx)
+
     model.eval()
     with torch.no_grad():
+        # Prepare image and label
         image = sample["image"].unsqueeze(0).to(device)  # [1, C, H, W]
-        label = sample["label"].squeeze().numpy()        # [H, W]
-        
-        pred = model(image)
-        pred_class = torch.argmax(pred, dim=1).squeeze().cpu().numpy()  # [H, W]
-        
-        image_np = image.squeeze().cpu().numpy().transpose(1, 2, 0)
-        if image_np.shape[2] == 1:
-            image_np = np.repeat(image_np, 3, axis=2)
-        if image_np.shape[2] > 3:
+        label = sample["label"].squeeze().cpu().numpy()  # [H, W]
+
+        # Get prediction
+        output = model(image)
+        pred = torch.argmax(output, dim=1).squeeze().cpu().numpy()  # [H, W]
+
+        # Prepare image for display
+        image_np = image.squeeze().cpu().numpy().transpose(1, 2, 0)  # [H, W, C]
+        if image_np.ndim == 2:  # single channel
+            image_np = np.repeat(image_np[:, :, np.newaxis], 3, axis=2)
+        elif image_np.shape[2] > 3:  # more than 3 channels
             image_np = image_np[:, :, :3]
-        image_np = image_np / image_np.max()
 
-    # Plot
-    plt.figure(figsize=(16, 4))
+        # Normalize image to [0, 1]
+        image_np = image_np / np.max(image_np)
 
-    plt.subplot(1, 4, 1)
-    plt.imshow(image_np)
-    plt.title("Original Image")
 
-    plt.subplot(1, 4, 2)
-    plt.imshow(label, cmap="tab20")
-    plt.title("Ground Truth Mask")
+        # Plot
+        plt.figure(figsize=(12, 4))
 
-    plt.subplot(1, 4, 3)
-    plt.imshow(pred_class, cmap="tab20")
-    plt.title("Predicted Mask")
+        plt.subplot(1, 3, 1)
+        plt.imshow(image_np)
+        plt.title("Original Image")
+        plt.axis("off")
 
-    plt.subplot(1, 4, 4)
-    overlay = image_np.copy()
-    overlay[label > 0] = [0, 1, 0]         # green = GT
-    overlay[pred_class > 0] = [1, 0, 0]    # red = prediction
-    plt.imshow(overlay)
-    plt.title("Overlay (Red=Pred, Green=GT)")
+        plt.subplot(1, 3, 2)
+        plt.imshow(label, cmap="tab20")
+        plt.title("Ground Truth Mask")
+        plt.axis("off")
 
-    plt.tight_layout()
-    plt.show()
+        plt.subplot(1, 3, 3)
+        plt.imshow(pred, cmap="tab20")
+        plt.title("Predicted Mask")
+        plt.axis("off")
+
+        plt.tight_layout()
+        plt.show()
+
 
 
 def main():
@@ -246,19 +244,17 @@ def main():
     # Setup
     loss_fn = DiceCELoss(to_onehot_y=True, softmax=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=1e-5)
-    scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=3, verbose=True)
+    scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=5, verbose=True)
 
 
     post_pred = AsDiscrete(argmax=True)
     post_label = AsDiscrete()
     dice_metric = DiceMetric(include_background=False, reduction="mean")
 
-    set_determinism(seed=42)
-
     # Create output folder
     ckpt_dir = os.path.join(BASE_DIR, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
-    l_ckpt_path = os.path.join(ckpt_dir, "epoch_070.pth")
+    l_ckpt_path = os.path.join(ckpt_dir, "epoch_040.pth")
     ckpt_path = os.path.join(ckpt_dir, "best_model.pth")
     
     # Load checkpoint if exists
@@ -266,9 +262,10 @@ def main():
         model.load_state_dict(torch.load(ckpt_path, map_location=device))
         print(" Loaded existing checkpoint!")
         
+        random.seed(42)
+        
         for idx in range(3):
-            sample = val_ds[idx]
-            visualize_prediction(sample, model, device)
+            visualize_prediction(val_ds, model, device)
     else:
         print(" No checkpoint found, starting fresh.")
 
