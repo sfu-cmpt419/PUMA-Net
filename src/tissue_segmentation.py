@@ -189,7 +189,16 @@ def main():
         LoadImaged(keys=["image", "label"]),
         EnsureChannelFirstd(keys=["image", "label"]),
         ConvertTo3Channel(keys=["image"]),
-        ResizeD(keys=["image", "label"], spatial_size=(256, 256)),
+        ResizeD(
+            keys=["image"],
+            spatial_size=(256, 256),
+            mode="bilinear"
+        ),
+        ResizeD(
+            keys=["label"],
+            spatial_size=(256, 256),
+            mode="nearest"
+        ),
         ScaleIntensityd(keys=["image"]),
         RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=0),
         RandRotate90d(keys=["image", "label"], prob=0.5),
@@ -200,7 +209,16 @@ def main():
         LoadImaged(keys=["image", "label"]),
         EnsureChannelFirstd(keys=["label"]),
         ConvertTo3Channel(keys=["image"]),
-        ResizeD(keys=["image", "label"], spatial_size=(256, 256)),
+        ResizeD(
+            keys=["image"],
+            spatial_size=(256, 256),
+            mode="bilinear"
+        ),
+        ResizeD(
+            keys=["label"],
+            spatial_size=(256, 256),
+            mode="nearest"
+        ),
         ScaleIntensityd(keys=["image"]),
         ToTensord(keys=["image", "label"]),
     ])
@@ -217,9 +235,9 @@ def main():
     device = torch.device("cpu") 
 
     model = SwinUNETR(
-        img_size=(1024, 1024), 
+        img_size=(256, 256), 
         in_channels=3,
-        out_channels=5,
+        out_channels=6,
         feature_size=48,
         use_checkpoint=True,
         spatial_dims=2
@@ -240,19 +258,17 @@ def main():
     # Create output folder
     ckpt_dir = os.path.join(BASE_DIR, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
-    l_ckpt_path = os.path.join(ckpt_dir, "last_model.pth")
+    l_ckpt_path = os.path.join(ckpt_dir, "epoch_070.pth")
     ckpt_path = os.path.join(ckpt_dir, "best_model.pth")
-
+    
     # Load checkpoint if exists
     if os.path.exists(ckpt_path):
-        model.load_state_dict(torch.load(l_ckpt_path, map_location=device))
+        model.load_state_dict(torch.load(ckpt_path, map_location=device))
         print(" Loaded existing checkpoint!")
         
-        # Sample from validation dataset (index 0 or any random index)
-        sample = random.choice(val_ds)
-
-        # Call your function
-        visualize_prediction(sample, model, device)
+        for idx in range(3):
+            sample = val_ds[idx]
+            visualize_prediction(sample, model, device)
     else:
         print(" No checkpoint found, starting fresh.")
 
@@ -260,7 +276,7 @@ def main():
         best_dice = 0.0
 
         # Training loop
-        for epoch in range(1, 21):
+        for epoch in range(1, 101):
             print(f"\n Epoch {epoch}")
             model.train()
             epoch_loss = 0
@@ -281,6 +297,7 @@ def main():
             print(f" Train Loss: {avg_loss:.4f}")
 
             # Validation
+            
             model.eval()
             dice_metric.reset()
 

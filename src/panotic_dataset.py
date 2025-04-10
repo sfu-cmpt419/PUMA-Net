@@ -95,11 +95,14 @@ def create_tissue_mask(filepath, image_shape):
     tissue_mask = np.zeros(image_shape, dtype=np.uint8)
 
     name_to_class = {
-        "tissue_tumor": 0,
-        "tissue_stroma": 1,
-        "tissue_epithelium": 2,
-        "tissue_vessel": 3,
-        "tissue_necrosis": 4
+        "tissue_white_background": 0,
+        "tissue_tumor": 1,
+        "tissue_stroma": 2,
+        "tissue_epithelium": 3,
+        "tissue_epidermis": 3, 
+        "tissue_blood_vessel": 4,
+        "tissue_vessel": 4,  
+        "tissue_necrosis": 5
     }
 
     for feature in gj["features"]:
