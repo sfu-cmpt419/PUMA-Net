@@ -1,0 +1,25 @@
+name: melanoma-panoptic-env
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - matplotlib
+  - pillow
+  - scikit-learn
+  - tqdm
+  - shapely
+  - pycocotools
+  - opencv
+  - pytorch
+  - torchvision
+  - torchaudio
+  - cudatoolkit=11.8  # Remove if using CPU
+  - monai
+  - pip:
+      - detectron2==0.6

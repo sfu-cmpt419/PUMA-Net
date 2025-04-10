@@ -19,9 +19,10 @@ from monai.transforms import (
 )
 from monai.data import CacheDataset
 from monai.networks.nets import SwinUNETR
-from monai.losses import DiceCELoss
 from monai.metrics import DiceMetric
 from monai.utils import set_determinism
+from monai.losses import GeneralizedDiceLoss
+
 
 class PanopticMelanomaDataset(Dataset):
     def __init__(self, data_root, id_list):
@@ -108,7 +109,7 @@ def visualize_prediction(dataset, model, device):
     idx = random.randint(0, len(dataset) - 1)
     sample = dataset[idx]
     print("Selected indices:", idx)
-
+    
     model.eval()
     with torch.no_grad():
         # Prepare image and label
@@ -127,8 +128,8 @@ def visualize_prediction(dataset, model, device):
             image_np = image_np[:, :, :3]
 
         # Normalize image to [0, 1]
-        image_np = image_np / np.max(image_np)
-
+        image_np = image_np / np.max(image_np) if np.max(image_np) > 0 else image_np
+        
 
         # Plot
         plt.figure(figsize=(12, 4))
@@ -151,6 +152,8 @@ def visualize_prediction(dataset, model, device):
         plt.tight_layout()
         plt.show()
 
+        
+
 
 
 def main():
@@ -170,7 +173,7 @@ def main():
     dataset = PanopticMelanomaDataset(os.path.join(BASE_DIR, "output_npy"), all_ids)
 
     # Show the overall images and masks. Comment it out to not short the overall image
-    # show_random_examples(dataset, n=3)
+    show_random_examples(dataset, n=3)
     
     # Create list of dicts
     train_files = [{
@@ -242,9 +245,9 @@ def main():
     ).to(device)
 
     # Setup
-    loss_fn = DiceCELoss(to_onehot_y=True, softmax=True)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=5e-5, weight_decay=1e-5)
-    scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=5, verbose=True)
+    loss_fn = GeneralizedDiceLoss(to_onehot_y=True, softmax=True)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-5)
+    scheduler = ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=3, verbose=True)
 
 
     post_pred = AsDiscrete(argmax=True)
@@ -254,12 +257,12 @@ def main():
     # Create output folder
     ckpt_dir = os.path.join(BASE_DIR, "checkpoints")
     os.makedirs(ckpt_dir, exist_ok=True)
-    l_ckpt_path = os.path.join(ckpt_dir, "epoch_040.pth")
+    l_ckpt_path = os.path.join(ckpt_dir, "epoch_010.pth")
     ckpt_path = os.path.join(ckpt_dir, "best_model.pth")
     
-    # Load checkpoint if exists
+    # Load checkpoint if existsl
     if os.path.exists(ckpt_path):
-        model.load_state_dict(torch.load(ckpt_path, map_location=device))
+        model.load_state_dict(torch.load(l_ckpt_path, map_location=device))
         print(" Loaded existing checkpoint!")
         
         random.seed(42)
