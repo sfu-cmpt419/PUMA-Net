@@ -62,6 +62,7 @@ from shapely.geometry import shape
 #     except Exception as e:
 #         print(f"Error processing {file_name}: {e}")
 
+
 # Nuclei PNG Paths (change these as needed)
 base_path = "src/data/01_training_dataset_geojson_nuclei/training_set_metastatic_roi_{:03d}_nuclei.geojson"
 
