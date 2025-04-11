@@ -15,11 +15,12 @@ dependencies:
   - tqdm
   - shapely
   - pycocotools
-  - opencv
+  - opencv-python
   - pytorch
   - torchvision
   - torchaudio
   - cudatoolkit=11.8  # Remove if using CPU
   - monai
+  - einops
   - pip:
       - detectron2==0.6
