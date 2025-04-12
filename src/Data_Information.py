@@ -64,7 +64,7 @@ from shapely.geometry import shape
 
 
 # Nuclei PNG Paths (change these as needed)
-base_path = "src/data/01_training_dataset_geojson_nuclei/training_set_metastatic_roi_{:03d}_nuclei.geojson"
+base_path = "./data/01_training_dataset_geojson_nuclei/training_set_metastatic_roi_{:03d}_nuclei.geojson"
 
 output_dir = "Training_nuclei_png/"
 os.makedirs(output_dir, exist_ok=True)

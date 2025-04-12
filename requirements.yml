@@ -1,4 +1,4 @@
-name: melanoma-panoptic-env
+name: melanoma-panotic-env
 channels:
   - pytorch
   - nvidia
@@ -9,13 +9,16 @@ dependencies:
   - python=3.10
   - pip
   - numpy
+  - pandas
   - matplotlib
+  - rasterio
   - pillow
   - scikit-learn
+  - geopandas
   - tqdm
   - shapely
   - pycocotools
-  - opencv-python
+  - opencv
   - pytorch
   - torchvision
   - torchaudio
@@ -23,4 +26,4 @@ dependencies:
   - monai
   - einops
   - pip:
-      - detectron2==0.6
+      - git+https://github.com/facebookresearch/detectron2.git@v0.6

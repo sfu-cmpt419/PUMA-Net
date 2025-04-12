@@ -21,6 +21,7 @@ from detectron2.structures import BoxMode
 from detectron2.utils.visualizer import Visualizer
 from detectron2.checkpoint import DetectionCheckpointer
 from detectron2.engine import hooks as hooks_module
+from detectron2.model_zoo import get_checkpoint_url
 from pycocotools.coco import COCO
 
 # ==============================================================
@@ -205,7 +206,7 @@ def main():
     ))
     MetadataCatalog.get("nuclei_val").set(thing_classes=["tumor", "tils", "other"])
     
-    # Setup Detectron2 configuration
+    # Setup ../detectron2 configuration
     cfg = get_cfg()
     cfg.merge_from_file(model_zoo.get_config_file("COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x.yaml"))
     cfg.DATASETS.TRAIN = ("nuclei_train",)
@@ -228,8 +229,8 @@ def main():
     cfg.OUTPUT_DIR = os.path.join(BASE_DIR, "output_maskrcnn")
     os.makedirs(cfg.OUTPUT_DIR, exist_ok=True)
 
-    # Use pretrained weights from Detectron2 model zoo
-    cfg.MODEL.WEIGHTS = "detectron2://COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x/137849600/model_final_f10217.pkl"
+    # Use pretrained weights from ../detectron2 model zoo
+    cfg.MODEL.WEIGHTS = get_checkpoint_url("COCO-InstanceSegmentation/mask_rcnn_R_50_FPN_3x.yaml")
     cfg.MODEL.DEVICE = "cuda"  # Use GPU if available
     
     import math

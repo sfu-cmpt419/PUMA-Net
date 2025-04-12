@@ -52,39 +52,83 @@ Explain briefly what files are found where
 
 ```bash
 repository
-├── src                          ## source code of the package itself
-├── MONAI_data/
-  └── images/         # Original TIF images
-  └── nuclei_labels/  # Nuclei masks
-  └── tissue_labels/  # Tissue masks   
-├── README.md                    ## You are here
-├── requirements.yml             ## Python libraries
+├── src/                       # Source code
+│   ├── create_monai_dataset.py    # Converts GeoJSON to MONAI masks
+│   ├── nuclei_segmentation.py     # Mask R-CNN for nuclei segmentation
+│   ├── tissue_segmentation.py     # SwinUNETR for tissue segmentation
+│   ├── panoptic_dataset.py        # Creates combined dataset
+│   ├── visualization.py           # Metrics and result visualization
+│   └── data/                      # Raw data storage
+├── MONAI_data/                # Processed data for MONAI
+│   ├── images/                    # Original TIF images
+│   ├── nuclei_labels/             # Nuclei segmentation masks
+│   ├── tissue_labels/             # Tissue segmentation masks
+│   ├── panoptic_labels/           # Combined masks
+│   └── previews/                  # Visualization outputs
+├── output_npy/                # NumPy arrays for model training
+├── output_maskrcnn/           # Detectron2 nuclei segmentation outputs
+├── checkpoints/               # Saved model states
+├── datasets/                  # Training/validation/test data splits
+├── README.md                  # You are here
+└── requirements.yml           # Python dependencies
 ```
 
 <a name="installation"></a>
 
 ## 2. Installation
 
-The code requires Python 3.8+ and pip is necessary to install all required packages using the requirements.yml file
+The code requires Python 3.10 and conda is used to install all required packages:
 ```bash
-python3 -m pip --version
-pip install -r requirements.yml
+# Check conda is installed
+conda --version
+
+# Create the environment
+conda env create -f requirements.yml
+
+# Activate the environment
+conda activate melanoma-panotic-env
 ```
 
 <a name="repro"></a>
 ## 3. Reproduction
-Demonstrate how your work can be reproduced, e.g. the results in your report.
 ```bash
-mkdir tmp && cd tmp
-wget https://yourstorageisourbusiness.com/dataset.zip
-unzip dataset.zip
-conda activate amazing
-python evaluate.py --epochs=10 --data=/in/put/dir
-```
-Data can be found at ...
-Output will be saved in ...
+# 1. Create data directory
+mkdir -p src/data && cd src/data
 
-<a name="guide"></a>
+# 2. Download dataset from Zenodo
+wget https://zenodo.org/records/14869398/files/01_training_dataset_geojson_nuclei.zip?download=1 -O 01_training_dataset_geojson_nuclei.zip
+wget https://zenodo.org/records/14869398/files/01_training_dataset_geojson_tissue.zip?download=1 -O 01_training_dataset_geojson_tissue.zip
+wget https://zenodo.org/records/14869398/files/01_training_dataset_tif_ROIs.zip?download=1 -O 01_training_dataset_tif_ROIs.zip
+
+# 3. Extract datasets
+unzip 01_training_dataset_tif_ROIs.zip
+unzip 01_training_dataset_geojson_nuclei.zip
+unzip 01_training_dataset_geojson_tissue.zip
+
+# 4. Create and activate environment
+conda env create -f requirements.yml
+conda activate melanoma-panoptic-env
+
+# 5. Create MONAI dataset
+cd ..  # Return to src directory
+python create_monai_dataset.py
+
+# 6. Create Panoptic dataset
+python panoptic_dataset.py
+
+# 7. Train nuclei segmentation model
+python nuclei_segmentation.py
+
+# 8. Train tissue segmentation model
+python tissue_segmentation.py
+
+# 9. Visualize results
+python visualization.py
+```
+Data can be found at src/data or [manually download](https://zenodo.org/records/14869398) and add to src/data
+Output will be saved in all other folders but data (eg. MONAI_data, output_npy, etc)
+
+![alt text](image.png)
 
 ## 4. Guidance
 
@@ -103,9 +147,22 @@ Output will be saved in ...
 <a name="dataset"></a>
 
 ## 5. Dataset
-For more information, see the following article about the dataset.
-- ( https://www.medrxiv.org/content/10.1101/2024.10.07.24315039v1 )
-- ( https://zenodo.org/records/14869398 )
+We use the Melanoma Histopathology Dataset with Tissue and Nuclei Annotations:
+
+500+ regions of interest (ROIs) from H&E-stained whole slide images
+High-resolution TIF images
+GeoJSON annotations for:
+
+Nuclei (tumor, lymphocytes, plasma cells, etc.)
+Tissue regions (tumor, stroma, epidermis, etc.)
+
+The dataset is available on Zenodo: https://zenodo.org/records/14869398
+Data preprocessing includes:
+
+Converting GeoJSON annotations to pixel masks
+Creating instance masks for nuclei
+Creating semantic masks for tissues
+Generating training, validation, and test splits (70%/15%/15%)
 
 <a name="citation"></a>
 

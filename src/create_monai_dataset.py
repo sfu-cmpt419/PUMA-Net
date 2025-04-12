@@ -9,22 +9,26 @@ import matplotlib.pyplot as plt
 import warnings
 
 # Paths (change these as needed)
-TIF_DIR = "src/data/01_training_dataset_tif_ROIs"
-GEOJSON_DIR = "src/data/01_training_dataset_geojson_nuclei"
-OUTPUT_DIR = "src/MONAI_data"
+TIF_DIR = "./data/01_training_dataset_tif_ROIs"
+NUCLEI_GEOJSON_DIR = "./data/01_training_dataset_geojson_nuclei"
+TISSUE_GEOJSON_DIR = "./data/01_training_dataset_geojson_tissue"
+OUTPUT_DIR = "./MONAI_data"
+warnings.filterwarnings("ignore")
+
 
 # Output subfolders
-# IMAGES_OUT = os.path.join(OUTPUT_DIR, "images")
+IMAGES_OUT = os.path.join(OUTPUT_DIR, "images")
 NUCLEI_LABELS_OUT = os.path.join(OUTPUT_DIR, "nuclei_labels")
-# TISSUE_LABELS_OUT = os.path.join(OUTPUT_DIR, "tissue_labels")
-# PANOPTIC_LABELS_OUT = os.path.join(OUTPUT_DIR, "panoptic_labels")
+TISSUE_LABELS_OUT = os.path.join(OUTPUT_DIR, "tissue_labels")
+PANOPTIC_LABELS_OUT = os.path.join(OUTPUT_DIR, "panoptic_labels")
+PREVIEW_DIR = os.path.join(OUTPUT_DIR, "previews")
 
 # Create output directories
 os.makedirs(OUTPUT_DIR, exist_ok=True)
-# os.makedirs(IMAGES_OUT, exist_ok=True)
+os.makedirs(IMAGES_OUT, exist_ok=True)
 os.makedirs(NUCLEI_LABELS_OUT, exist_ok=True)
-# os.makedirs(TISSUE_LABELS_OUT, exist_ok=True)
-# os.makedirs(PANOPTIC_LABELS_OUT, exist_ok=True)
+os.makedirs(TISSUE_LABELS_OUT, exist_ok=True)
+os.makedirs(PANOPTIC_LABELS_OUT, exist_ok=True)
 os.makedirs(PREVIEW_DIR, exist_ok=True)
 
 # Define class mappings for nuclei and tissues
@@ -149,111 +153,111 @@ def create_preview_image(image_data, mask_data, mask_type, output_path):
         labels = ["Tumor", "TILs", "Other"]
         ax2.legend(handles, labels, loc='upper right')
     
-    # elif mask_type == 'tissue':
-    #     height, width = mask_data.shape
-    #     colored_mask = np.zeros((height, width, 4), dtype=np.float32)
-    #     
-    #     # Set colors for each class
-    #     for class_id in range(6):
-    #         mask = (mask_data == class_id)
-    #         if np.any(mask):
-    #             if class_id == 0:  # Background
-    #                 color = [1, 1, 1, 1]  # white
-    #             elif class_id == 1:  # Tumor
-    #                 color = DEFAULT_COLORS["tissue_tumor"] + [0.7]
-    #             elif class_id == 2:  # Stroma
-    #                 color = DEFAULT_COLORS["tissue_stroma"] + [0.7]
-    #             elif class_id == 3:  # Epidermis
-    #                 color = DEFAULT_COLORS["tissue_epidermis"] + [0.7]
-    #             elif class_id == 4:  # Blood vessel
-    #                 color = DEFAULT_COLORS["tissue_blood_vessel"] + [0.7]
-    #             else:  # Necrosis
-    #                 color = DEFAULT_COLORS["tissue_necrosis"] + [0.7]
-    #             
-    #             for c in range(4):
-    #                 colored_mask[mask, c] = color[c]
-    #     
-    #     ax2.imshow(image_data)
-    #     ax2.imshow(colored_mask)
-    #     ax2.set_title("Tissue Segmentation")
-    #     
-    #     handles = [
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_tumor"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_stroma"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_epidermis"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_blood_vessel"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_necrosis"])
-    #     ]
-    #     labels = ["Tumor", "Stroma", "Epidermis", "Blood Vessel", "Necrosis"]
-    #     ax2.legend(handles, labels, loc='upper right')
-    #     
-    # elif mask_type == 'panoptic':
-    #     height, width = mask_data.shape
-    #     colored_mask = np.zeros((height, width, 4), dtype=np.float32)
-    #     
-    #     # Extract tissue class (upper bits) and nuclei class (from bits 12-15)
-    #     tissue_class = (mask_data >> 16) & 0xFF
-    #     nuclei_class = (mask_data >> 12) & 0xF
-    #     
-    #     for class_id in range(6):
-    #         mask = (tissue_class == class_id)
-    #         if np.any(mask):
-    #             if class_id == 0:  # Background
-    #                 color = [1, 1, 1, 1.0]  # White
-    #             elif class_id == 1:  # Tumor
-    #                 color = DEFAULT_COLORS["tissue_tumor"] + [0.5]
-    #             elif class_id == 2:  # Stroma
-    #                 color = DEFAULT_COLORS["tissue_stroma"] + [0.5]
-    #             elif class_id == 3:  # Epidermis
-    #                 color = DEFAULT_COLORS["tissue_epidermis"] + [0.5]
-    #             elif class_id == 4:  # Blood vessel
-    #                 color = DEFAULT_COLORS["tissue_blood_vessel"] + [0.5]
-    #             else:  # Necrosis
-    #                 color = DEFAULT_COLORS["tissue_necrosis"] + [0.5]
-    #             
-    #             for c in range(4):
-    #                 colored_mask[mask, c] = color[c]
-    #     
-    #     # Overlay nuclei colors (more opaque)
-    #     for class_id in range(1, 4):
-    #         mask = (nuclei_class == class_id)
-    #         if np.any(mask):
-    #             if class_id == 1:  # Tumor
-    #                 color = DEFAULT_COLORS["nuclei_tumor"] + [0.9]
-    #             elif class_id == 2:  # TILs
-    #                 color = DEFAULT_COLORS["nuclei_lymphocyte"] + [0.9]
-    #             else:  # Other
-    #                 color = DEFAULT_COLORS["nuclei_other"] + [0.9]
-    #             
-    #             for c in range(4):
-    #                 colored_mask[mask, c] = color[c]
-    #     
-    #     # Display mask
-    #     ax2.imshow(image_data)
-    #     ax2.imshow(colored_mask)
-    #     ax2.set_title("Panoptic Segmentation")
-    #     
-    #     # Add separate legends for tissue and nuclei
-    #     tissue_handles = [
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_tumor"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_stroma"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_epidermis"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_blood_vessel"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_necrosis"])
-    #     ]
-    #     
-    #     nuclei_handles = [
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_tumor"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_lymphocyte"]),
-    #         plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_other"])
-    #     ]
-    #     
-    #     tissue_labels = ["T-Tumor", "T-Stroma", "T-Epidermis", "T-Blood Vessel", "T-Necrosis"]
-    #     nuclei_labels = ["N-Tumor", "N-TILs", "N-Other"]
-    #     
-    #     handles = tissue_handles + nuclei_handles
-    #     labels = tissue_labels + nuclei_labels
-    #     ax2.legend(handles, labels, loc='upper right', fontsize='small')
+    elif mask_type == 'tissue':
+        height, width = mask_data.shape
+        colored_mask = np.zeros((height, width, 4), dtype=np.float32)
+        
+        # Set colors for each class
+        for class_id in range(6):
+            mask = (mask_data == class_id)
+            if np.any(mask):
+                if class_id == 0:  # Background
+                    color = [1, 1, 1, 1]  # white
+                elif class_id == 1:  # Tumor
+                    color = DEFAULT_COLORS["tissue_tumor"] + [0.7]
+                elif class_id == 2:  # Stroma
+                    color = DEFAULT_COLORS["tissue_stroma"] + [0.7]
+                elif class_id == 3:  # Epidermis
+                    color = DEFAULT_COLORS["tissue_epidermis"] + [0.7]
+                elif class_id == 4:  # Blood vessel
+                    color = DEFAULT_COLORS["tissue_blood_vessel"] + [0.7]
+                else:  # Necrosis
+                    color = DEFAULT_COLORS["tissue_necrosis"] + [0.7]
+                
+                for c in range(4):
+                    colored_mask[mask, c] = color[c]
+        
+        ax2.imshow(image_data)
+        ax2.imshow(colored_mask)
+        ax2.set_title("Tissue Segmentation")
+        
+        handles = [
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_tumor"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_stroma"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_epidermis"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_blood_vessel"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_necrosis"])
+        ]
+        labels = ["Tumor", "Stroma", "Epidermis", "Blood Vessel", "Necrosis"]
+        ax2.legend(handles, labels, loc='upper right')
+        
+    elif mask_type == 'panoptic':
+        height, width = mask_data.shape
+        colored_mask = np.zeros((height, width, 4), dtype=np.float32)
+        
+        # Extract tissue class (upper bits) and nuclei class (from bits 12-15)
+        tissue_class = (mask_data >> 16) & 0xFF
+        nuclei_class = (mask_data >> 12) & 0xF
+        
+        for class_id in range(6):
+            mask = (tissue_class == class_id)
+            if np.any(mask):
+                if class_id == 0:  # Background
+                    color = [1, 1, 1, 1.0]  # White
+                elif class_id == 1:  # Tumor
+                    color = DEFAULT_COLORS["tissue_tumor"] + [0.5]
+                elif class_id == 2:  # Stroma
+                    color = DEFAULT_COLORS["tissue_stroma"] + [0.5]
+                elif class_id == 3:  # Epidermis
+                    color = DEFAULT_COLORS["tissue_epidermis"] + [0.5]
+                elif class_id == 4:  # Blood vessel
+                    color = DEFAULT_COLORS["tissue_blood_vessel"] + [0.5]
+                else:  # Necrosis
+                    color = DEFAULT_COLORS["tissue_necrosis"] + [0.5]
+                
+                for c in range(4):
+                    colored_mask[mask, c] = color[c]
+        
+        # Overlay nuclei colors (more opaque)
+        for class_id in range(1, 4):
+            mask = (nuclei_class == class_id)
+            if np.any(mask):
+                if class_id == 1:  # Tumor
+                    color = DEFAULT_COLORS["nuclei_tumor"] + [0.9]
+                elif class_id == 2:  # TILs
+                    color = DEFAULT_COLORS["nuclei_lymphocyte"] + [0.9]
+                else:  # Other
+                    color = DEFAULT_COLORS["nuclei_other"] + [0.9]
+                
+                for c in range(4):
+                    colored_mask[mask, c] = color[c]
+        
+        # Display mask
+        ax2.imshow(image_data)
+        ax2.imshow(colored_mask)
+        ax2.set_title("Panoptic Segmentation")
+        
+        # Add separate legends for tissue and nuclei
+        tissue_handles = [
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_tumor"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_stroma"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_epidermis"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_blood_vessel"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["tissue_necrosis"])
+        ]
+        
+        nuclei_handles = [
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_tumor"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_lymphocyte"]),
+            plt.Rectangle((0,0),1,1, color=DEFAULT_COLORS["nuclei_other"])
+        ]
+        
+        tissue_labels = ["T-Tumor", "T-Stroma", "T-Epidermis", "T-Blood Vessel", "T-Necrosis"]
+        nuclei_labels = ["N-Tumor", "N-TILs", "N-Other"]
+        
+        handles = tissue_handles + nuclei_handles
+        labels = tissue_labels + nuclei_labels
+        ax2.legend(handles, labels, loc='upper right', fontsize='small')
     
     ax2.axis('off')
     plt.tight_layout()
@@ -269,10 +273,10 @@ def process_sample(tif_file):
     
     roi_part = tif_file[len("training_set_") : -len(".tif")]
     nuclei_geojson_name = f"training_set_{roi_part}_nuclei.geojson"
-    # tissue_geojson_name = f"training_set_{roi_part}_tissue.geojson"
+    tissue_geojson_name = f"training_set_{roi_part}_tissue.geojson"
     
     nuclei_geojson_path = os.path.join(NUCLEI_GEOJSON_DIR, nuclei_geojson_name)
-    # tissue_geojson_path = os.path.join(TISSUE_GEOJSON_DIR, tissue_geojson_name)
+    tissue_geojson_path = os.path.join(TISSUE_GEOJSON_DIR, tissue_geojson_name)
     
     if not os.path.exists(nuclei_geojson_path):
         print(f"Skipping {tif_file}, no matching nuclei GeoJSON")
@@ -292,9 +296,9 @@ def process_sample(tif_file):
         
         crs = src.crs
         
-        # image_output_path = os.path.join(IMAGES_OUT, tif_file)
-        # if not os.path.exists(image_output_path):
-        #     copyfile(tif_path, image_output_path)
+        image_output_path = os.path.join(IMAGES_OUT, tif_file)
+        if not os.path.exists(image_output_path):
+            copyfile(tif_path, image_output_path)
     
     with open(nuclei_geojson_path, "r") as f:
         nuclei_data = json.load(f)
@@ -339,72 +343,73 @@ def process_sample(tif_file):
     ) as dst:
         dst.write(nuclei_mask, 1)
     
-    # tissue_mask = np.zeros((height, width), dtype=np.uint8)
-    # 
-    # if os.path.exists(tissue_geojson_path):
-    #     with open(tissue_geojson_path, "r") as f:
-    #         tissue_data = json.load(f)
-    #     
-    #     for feature in reversed(tissue_data.get("features", [])):
-    #         class_id, color = get_class_and_color_from_feature(feature, 'tissue')
-    #         
-    #         geom = shape(feature["geometry"])
-    #         
-    #         region_mask = features.rasterize(
-    #             [(geom, class_id)],
-    #             out_shape=(height, width),
-    #             fill=0,
-    #             all_touched=False
-    #         )
-    #         
-    #         tissue_mask = np.where(region_mask > 0, region_mask, tissue_mask)
-    # 
-    #     tissue_path = os.path.join(TISSUE_LABELS_OUT, f"{roi_part}_tissue.tif")
-    #     with rasterio.open(
-    #         tissue_path,
-    #         "w",
-    #         driver="GTiff",
-    #         height=height,
-    #         width=width,
-    #         count=1,
-    #         dtype=np.uint8,
-    #         crs=crs,
-    #     ) as dst:
-    #         dst.write(tissue_mask, 1)
+    tissue_mask = np.zeros((height, width), dtype=np.uint8)
     
-    # panoptic_mask = (tissue_mask.astype(np.uint32) << 16) | nuclei_instance_mask.astype(np.uint32)
-    # 
-    # panoptic_path = os.path.join(PANOPTIC_LABELS_OUT, f"{roi_part}_panoptic.tif")
-    # with rasterio.open(
-    #     panoptic_path,
-    #     "w",
-    #     driver="GTiff",
-    #     height=height,
-    #     width=width,
-    #     count=1,
-    #     dtype=np.uint32,
-    #     crs=crs,
-    # ) as dst:
-    #     dst.write(panoptic_mask, 1)
+    if os.path.exists(tissue_geojson_path):
+        with open(tissue_geojson_path, "r") as f:
+            tissue_data = json.load(f)
+        
+        for feature in reversed(tissue_data.get("features", [])):
+            class_id, color = get_class_and_color_from_feature(feature, 'tissue')
+            
+            geom = shape(feature["geometry"])
+            
+            region_mask = features.rasterize(
+                [(geom, class_id)],
+                out_shape=(height, width),
+                fill=0,
+                all_touched=False
+            )
+            
+            tissue_mask = np.where(region_mask > 0, region_mask, tissue_mask)
+    
+        tissue_path = os.path.join(TISSUE_LABELS_OUT, f"{roi_part}_tissue.tif")
+        with rasterio.open(
+            tissue_path,
+            "w",
+            driver="GTiff",
+            height=height,
+            width=width,
+            count=1,
+            dtype=np.uint8,
+            crs=crs,
+        ) as dst:
+            dst.write(tissue_mask, 1)
+    
+    panoptic_mask = (tissue_mask.astype(np.uint32) << 16) | nuclei_instance_mask.astype(np.uint32)
+    
+    panoptic_path = os.path.join(PANOPTIC_LABELS_OUT, f"{roi_part}_panoptic.tif")
+    with rasterio.open(
+        panoptic_path,
+        "w",
+        driver="GTiff",
+        height=height,
+        width=width,
+        count=1,
+        dtype=np.uint32,
+        crs=crs,
+    ) as dst:
+        dst.write(panoptic_mask, 1)
     
     nuclei_preview_path = os.path.join(PREVIEW_DIR, f"{roi_part}_nuclei.png")
     create_preview_image(image_data, nuclei_mask, 'nuclei', nuclei_preview_path)
     
-    # if os.path.exists(tissue_geojson_path):
-    #     tissue_preview_path = os.path.join(PREVIEW_DIR, f"{roi_part}_tissue.png")
-    #     create_preview_image(image_data, tissue_mask, 'tissue', tissue_preview_path)
-    # 
-    # panoptic_preview_path = os.path.join(PREVIEW_DIR, f"{roi_part}_panoptic.png")
-    # create_preview_image(image_data, panoptic_mask, 'panoptic', panoptic_preview_path)
+    if os.path.exists(tissue_geojson_path):
+        tissue_preview_path = os.path.join(PREVIEW_DIR, f"{roi_part}_tissue.png")
+        create_preview_image(image_data, tissue_mask, 'tissue', tissue_preview_path)
+    
+    panoptic_preview_path = os.path.join(PREVIEW_DIR, f"{roi_part}_panoptic.png")
+    create_preview_image(image_data, panoptic_mask, 'panoptic', panoptic_preview_path)
     
     print(f"Processed {tif_file}: created nuclei masks and previews")
 
 
 tif_files = [f for f in os.listdir(TIF_DIR) if f.endswith(".tif")]
-tif_files.sort()
+print(f"Found {len(tif_files)} TIF files in {TIF_DIR}")
 
 # Process each file (max 10 for testing only)
 for tif_file in tif_files[:10]:
+    print(f"Processing {tif_file}")
     process_sample(tif_file)
 
 print("MONAI_data folder created with nuclei masks only, data pre-processing complete!")

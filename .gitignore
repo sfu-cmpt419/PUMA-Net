@@ -153,9 +153,16 @@ dmypy.json
 cython_debug/
 
 # Ignoring all files in data and MONAI_data folder
-data/
+src/data/
 MONAI_data/
 Training_nuclei_png/
+
+output_npy/
+output_maskrcnn/
+src/datasets/
+
+detectron2
+miniconda.exe
 
 # PyCharm
 #  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
