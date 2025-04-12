@@ -3,7 +3,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # Load the JSON data
-nuclei_file_path = "2025_1_project_04-segmentation_code/src/output_maskrcnn/metrics.json"
+nuclei_file_path = "./output_maskrcnn/metrics.json"
 with open(nuclei_file_path, "r") as f:
     nuclei_data = [json.loads(line) for line in f if line.strip()]
 
@@ -36,7 +36,7 @@ for metric in nuclei_metrics_to_plot:
 
 plt.show()
 
-file_path = "2025_1_project_04-segmentation_code/src/checkpoints/tissue_performance_metrics.json"
+file_path = "./checkpoints/tissue_performance_metrics.json"
 with open(file_path, "r") as f:
     data = json.load(f)
 
