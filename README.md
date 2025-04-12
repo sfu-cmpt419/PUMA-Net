@@ -52,7 +52,8 @@ Explain briefly what files are found where
 
 ```bash
 repository
-├── src/                       # Source code
+├── src/
+                       # All in src
 │   ├── create_monai_dataset.py    # Converts GeoJSON to MONAI masks
 │   ├── nuclei_segmentation.py     # Mask R-CNN for nuclei segmentation
 │   ├── tissue_segmentation.py     # SwinUNETR for tissue segmentation
@@ -110,7 +111,6 @@ conda env create -f requirements.yml
 conda activate melanoma-panoptic-env
 
 # 5. Create MONAI dataset
-cd ..  # Return to src directory
 python create_monai_dataset.py
 
 # 6. Create Panoptic dataset
