@@ -37,9 +37,9 @@ Record a short video (1:40 - 2 minutes maximum) or gif or a simple screen record
 
 ## 1. Example demo
 
-Example of training code and output of nuclei segmentation:
+Short video of project overview:
 
-<video controls src="Screen Recording 2025-04-11 at 8.18.05 PM.mov" title="nuclei segmentation"></video>
+<video controls src="04_video.mp4" title="Title"></video>
 
 ### What to find where
 
