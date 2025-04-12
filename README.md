@@ -52,24 +52,32 @@ Explain briefly what files are found where
 
 ```bash
 repository
-├── src/
-                       # All in src
+├── src/                       # Source code directory containing everything
+│   ├── amazing/               # Project package code
+│   ├── checkpoints/           # Saved model states
+│   ├── data/                  # Raw data storage
+│   ├── datasets/              # Training/validation/test data splits
+│   ├── detectron2/            # Detectron2 configuration
+│   ├── MONAI_data/            # Processed data for MONAI
+│   │   ├── images/                # Original TIF images
+│   │   ├── nuclei_labels/         # Nuclei segmentation masks
+│   │   ├── tissue_labels/         # Tissue segmentation masks
+│   │   ├── panoptic_labels/       # Combined masks
+│   │   └── previews/              # Visualization outputs
+│   ├── output_maskrcnn/       # Detectron2 nuclei segmentation outputs
+│   ├── output_npy/            # NumPy arrays for model training
 │   ├── create_monai_dataset.py    # Converts GeoJSON to MONAI masks
+│   ├── Data_Information.py        # Dataset statistics
 │   ├── nuclei_segmentation.py     # Mask R-CNN for nuclei segmentation
-│   ├── tissue_segmentation.py     # SwinUNETR for tissue segmentation
+│   ├── overlay.py                 # Visualization tool for overlays
 │   ├── panoptic_dataset.py        # Creates combined dataset
+│   ├── run.py                     # Main execution script
+│   ├── tissue_segmentation.py     # SwinUNETR for tissue segmentation
 │   ├── visualization.py           # Metrics and result visualization
-│   └── data/                      # Raw data storage
-├── MONAI_data/                # Processed data for MONAI
-│   ├── images/                    # Original TIF images
-│   ├── nuclei_labels/             # Nuclei segmentation masks
-│   ├── tissue_labels/             # Tissue segmentation masks
-│   ├── panoptic_labels/           # Combined masks
-│   └── previews/                  # Visualization outputs
-├── output_npy/                # NumPy arrays for model training
-├── output_maskrcnn/           # Detectron2 nuclei segmentation outputs
-├── checkpoints/               # Saved model states
-├── datasets/                  # Training/validation/test data splits
+│   └── image.png                  # Sample result image
+├── .gitignore                 # Git ignore file
+├── LICENSE                    # Project license
+├── miniconda.exe              # Miniconda installer
 ├── README.md                  # You are here
 └── requirements.yml           # Python dependencies
 ```
