@@ -37,14 +37,9 @@ Record a short video (1:40 - 2 minutes maximum) or gif or a simple screen record
 
 ## 1. Example demo
 
-A minimal example to showcase your work
+Example of training code and output of nuclei segmentation:
 
-```python
-from amazing import amazingexample
-imgs = amazingexample.demo()
-for img in imgs:
-    view(img)
-```
+<video controls src="Screen Recording 2025-04-11 at 8.18.05 PM.mov" title="nuclei segmentation"></video>
 
 ### What to find where
 
